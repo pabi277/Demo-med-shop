@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: MIT
+# Copy to .github/workflows/deploy-pages.yml in the site repository.
+# Checks run on every push (every phase); deployment runs ONLY on main
+# after checks pass — merging to main is the owner-gated release act.
+# Preview deployments: enable the repo's host preview feature (branch/PR
+# previews) for the per-phase preview URL; this workflow never deploys
+# feature branches.
+# No secrets required for GitHub Pages. Least privilege by default.
+name: Checks and deploy
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Quality gate (links, validity, budgets)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node (pinned LTS for validators)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Internal link check (no deps — resolve every relative href/src)
+        shell: bash
+        run: |
+          set -euo pipefail
+          fail=0
+          while IFS= read -r -d '' file; do
+            dir=$(dirname "$file")
+            # strip code blocks/spans, then pull href/src targets
+            targets=$(sed -e 's/```[^`]*```//g' -e 's/`[^`]*`//g' "$file" \
+              | grep -oE '(href|src)="[^"]+"' | cut -d'"' -f2 || true)
+            while IFS= read -r t; do
+              [ -z "$t" ] && continue
+              case "$t" in
+                http://*|https://*|mailto:*|tel:*|data:*|\#*|'') continue;;
+                *'['*) continue;;  # template placeholder (e.g. [SITE_BASE_URL])
+              esac
+              path=${t%%#*}; path=${path%%\?*}
+              [ -z "$path" ] && continue
+              case "$path" in /*) target=".$path";; *) target="$dir/$path";; esac
+              if [ ! -e "$target" ]; then
+                echo "::error file=$file::broken local ref: $t"
+                fail=1
+              fi
+            done <<< "$targets"
+          done < <(find . -name '*.html' -not -path './.git/*' -print0)
+          if [ "$fail" -ne 0 ]; then echo 'Link check FAILED'; exit 1; fi
+          echo 'Link check OK'
+
+      - name: HTML validation (pinned)
+        run: npx --yes html-validate@11.27.0 '**/*.html'
+
+      - name: No secrets/junk in shipped files
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -rInE '(BEGIN (RSA|EC|OPENSSH) PRIVATE KEY|AKIA[0-9A-Z]{16}|xox[baprs]-|ghp_[A-Za-z0-9]{20,})' \
+               --include='*.html' --include='*.js' --include='*.css' --exclude-dir=.git . ; then
+            echo '::error::possible secret pattern in shipped files'; exit 1
+          fi
+          echo 'No secret patterns found'
+
+      # Optional budgets/a11y (add when the site has 3+ pages or scripts):
+      # - run: npx --yes @lhci/cli@0.14.x autorun   (with committed lighthouserc)
+      # - run: npx --yes @axe-core/cli@4.x http://localhost:PORT --exit
+      # Keep coverage: links + validity + budgets + axe are the gate
+      # (knowledge/quality-gates.md). Record any deliberate omission here.
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: checks
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

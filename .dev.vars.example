@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local development (never commit .dev.vars).
+# For Cloudflare, set SESSION_PEPPER in Workers -> Settings -> Variables & Secrets (or `wrangler secret put SESSION_PEPPER`).
+# Must be at least 32 random characters.
+SESSION_PEPPER=replace-with-a-random-32-plus-character-secret-string

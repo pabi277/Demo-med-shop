@@ -1,0 +1,42 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "demo-med-shop",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-12-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "preview_urls": true,
+  "vars": {
+    "DEMO_MODE": "true",
+    "ENVIRONMENT": "production",
+    "APP_NAME": "Bhunia Medical"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bhunia-medical-db",
+      "database_id": "8fdbfaa6-767c-4ce3-9e19-b351b4696d34",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  // Cloudflare Worker Previews (`npx wrangler preview`) do not inherit top-level
+  // vars or bindings; declare them explicitly here. Shares the synthetic demo D1
+  // database during v1 demo development (split before any live-clinic launch).
+  "previews": {
+    "vars": {
+      "DEMO_MODE": "true",
+      "ENVIRONMENT": "preview",
+      "APP_NAME": "Bhunia Medical"
+    },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "bhunia-medical-db",
+        "database_id": "8fdbfaa6-767c-4ce3-9e19-b351b4696d34"
+      }
+    ]
+  }
+}

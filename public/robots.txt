@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /doctor/
+Disallow: /reception/
+Disallow: /patient/
+Disallow: /print/
+Disallow: /api/
+Disallow: /demo-tokens
+Disallow: /queue-display
