@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['main']
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Production deployments to Cloudflare Workers are handled by Cloudflare Workers
+# Builds only after explicit owner merge approval into `main`. This workflow runs
+# strictly verification gates and never deploys.
+jobs:
+  verify:
+    name: Typecheck, Build, Test & HTML Quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Check Drizzle migrations consistency
+        run: npm run db:check
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build CSS & Worker bundle
+        run: npm run build
+
+      - name: Run Workers + D1 integration tests
+        run: npm test
+
+      - name: Run HTML validation, link, budget & secret checks
+        run: npm run check:html

@@ -32,7 +32,7 @@ Bilingual (**English + Bengali**) clinic website and 4-role appointment/queue ma
 
 ## Checks and deploys
 
-- Every push runs CI: TypeScript check, Vitest (`4.1.x`) + `@cloudflare/vitest-pool-workers` (D1 integration, concurrency, RBAC, CSRF), internal link check, `html-validate`, secret-pattern grep, plus `@axe-core/cli` and `@lhci/cli`.
+- Every push runs CI: Drizzle migration check, TypeScript check, CSS + Worker build, Vitest (`5.1.x`) + `@cloudflare/vitest-plugin` (D1 integration, concurrency, RBAC, CSRF), internal link check, `html-validate`, and secret-pattern grep (`@axe-core/cli` and `@lhci/cli` join in Phases 0-D / 12).
 - Feature branches publish automatic Cloudflare Workers **preview URLs** per phase; `main` deploys only after explicit owner merge approval.
 - **Live:** `[PENDING — set at Phase 12]` · **Preview:** `[PENDING — set at Phase 0]`
 

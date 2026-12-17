@@ -1,0 +1,44 @@
+{
+  "name": "bhunia-medical-demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "npm run build:css && vite --host 0.0.0.0 --port 5173",
+    "build:css": "tailwindcss -i src/styles/app.css -o public/assets/app.css --minify",
+    "build": "npm run build:css && vite build",
+    "preview": "npm run build && vite preview --host 0.0.0.0 --port 4173",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:check": "drizzle-kit check",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:seed:local": "node scripts/seed-local.mjs",
+    "check:html": "node scripts/check-quality.mjs",
+    "check": "npm run typecheck && npm run build && npm test && npm run check:html",
+    "cf-typegen": "wrangler types"
+  },
+  "dependencies": {
+    "@hono/zod-validator": "0.9.1",
+    "drizzle-orm": "0.45.4",
+    "hono": "5.0.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "1.72.2",
+    "@cloudflare/vitest-plugin": "1.12.1",
+    "@cloudflare/workers-types": "5.20261216.1",
+    "@tailwindcss/cli": "4.3.5",
+    "drizzle-kit": "0.31.11",
+    "html-validate": "11.29.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2",
+    "wrangler": "4.175.0"
+  }
+}

@@ -5,6 +5,8 @@ dist/
 .vite/
 .lighthouseci/
 coverage/
+public/assets/app.css
+tmp-html-check/
 
 # Local secrets & environment
 .env

@@ -17,6 +17,7 @@
 - **2026-12-17** — License? — **MIT** (add root `LICENSE` in Phase 0).
 - **2026-12-17** — Git author identity? — **`pabi277 <204871773+pabi277@users.noreply.github.com>`** (confirmed 2026-12-17; GitHub privacy-preserving noreply address matching `git var`).
 - **2026-12-17** — Site name + domain strategy? — **Bhunia Medical** (displayed as **Bhunia Medical (Demo)** while `DEMO_MODE=true`) · **Free `*.workers.dev` subdomain now; custom domain purchase later** (separate money gate when it happens).
+- **2026-12-17** — Cloudflare first-use setup timing? — Build and verify Phase 0 locally + CI first (with Arena live preview), then guide the owner click-by-click through the free Cloudflare Workers Builds + D1 setup before marking Phase 0's permanent `*.workers.dev` preview complete.
 
 ## Law waivers (owner-approved exceptions to `site-rule.md`)
 
@@ -34,25 +35,30 @@
 - **2026-12-17** — **Demo Mode guardrails (`DEMO_MODE=true`)** — Prominent EN/BN demo banner, one-click demo role switcher on login, admin Reset Demo Data button, safe-demo WhatsApp button (shows preview modal instead of messaging a real number), and click-to-load Google Maps facade. All gated off when `DEMO_MODE !== 'true'`. — *Reversible on objection.*
 - **2026-12-17** — **Demo doctor avatars (no Cloudflare R2)** — R2 requires a payment card on file. Demo uses validated ≤512 KB resized uploads (JPEG/PNG/WebP) or original SVG monogram avatars; zero scraped photos. — *Reversible on objection.*
 - **2026-12-17** — **Connected-app mirrors off by default** — Per AppFlow `CONNECTIONS.md`, GitHub markdown is the single source of truth; no Drive/Sheets/Docs/Notion/Linear/Gmail/Vercel artifacts created without explicit owner go-ahead. — *Reversible on objection.*
+- **2026-12-17** — **`@tailwindcss/cli@4.3.5` (instead of `@tailwindcss/vite@4.3.5`)** — Emits deterministic minified `public/assets/app.css` served directly by Cloudflare Workers Static Assets alongside Hono SSR HTML without a client JS bundle (17.5 KB minified in Phase 0; gitignored and regenerated on `npm run build` / `npm run dev`). — *Reversible on objection.*
+- **2026-12-17** — **`@cloudflare/vitest-plugin@1.12.1` + `vitest@5.1.2` (instead of `@cloudflare/vitest-pool-workers@0.23.0` + `vitest@4.1.12`)** — `@cloudflare/vitest-pool-workers@0.23.0` pinned an older `miniflare@5.20260815.0-alpha` and triggered an npm 10.9.8 Arborist `#loadPeerSet` (`edgesOut`) crash against `@vitest/browser-playwright@5.1.2`. The official replacement `@cloudflare/vitest-plugin@1.12.1` (MIT, published 2026-12-16) aligns with `miniflare@5.20261210.1` and `vitest@5.1.2` cleanly (zero peer errors). — *Reversible on objection.*
+- **2026-12-17** — **`@cloudflare/vite-plugin@1.72.2` (`latest-1`) instead of `2.1.1`** — `2.1.1` (published 2026-12-16) dropped `wrangler.jsonc` loading in favor of `cloudflare.config.ts`. Pinning `1.72.2` (published 2026-12-11, supports `vite@8` and `wrangler@^4.171.0`) keeps `wrangler.jsonc` as the single source of truth across Wrangler CLI, D1 migrations, `getPlatformProxy`, `@cloudflare/vitest-plugin`, and Cloudflare Workers Builds. — *Reversible on objection.*
+- **2026-12-17** — **Phase 0 preview frame headers** — `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy` are enabled in Phase 0 (plus `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store` on `/api/*`). `X-Frame-Options` / `frame-ancestors` are omitted during dev/preview so cross-origin preview sandboxes (such as Arena's live preview iframe) render cleanly; strict production CSP ships in Phase 12. — *Reversible on objection.*
 
-## Third-party licences (planned — pinned at Phase 0, verified 2026-12-17)
+## Third-party licences (pinned in `package.json`, verified 2026-12-17)
 
 - `hono@5.0.3` — MIT — DEPEND (runtime SSR/API)
 - `drizzle-orm@0.45.4` — Apache-2.0 — DEPEND (runtime SQL ORM)
 - `zod@4.6.7` — MIT — DEPEND (runtime validation)
 - `@hono/zod-validator@0.9.1` — MIT — DEPEND (runtime validation middleware)
-- `tailwindcss@4.3.5` + `@tailwindcss/vite@4.3.5` — MIT — DEPEND (build CSS)
-- `@tabler/icons@3.59.0` — MIT — ADAPT (inline subset of ~30–40 SVGs only; credit kept)
-- `@fontsource-variable/plus-jakarta-sans@5.3.1` — OFL-1.1 — DEPEND (self-hosted Latin font)
-- `@fontsource-variable/noto-sans-bengali@5.3.1` — OFL-1.1 — DEPEND (self-hosted Bengali font)
+- `tailwindcss@4.3.5` + `@tailwindcss/cli@4.3.5` — MIT — DEPEND (build CSS)
+- `@tabler/icons@3.59.0` — MIT — ADAPT *(planned Phase 0-D; inline subset of ~30–40 SVGs only; credit kept)*
+- `@fontsource-variable/plus-jakarta-sans@5.3.1` — OFL-1.1 — DEPEND *(planned Phase 0-D; self-hosted Latin font)*
+- `@fontsource-variable/noto-sans-bengali@5.3.1` — OFL-1.1 — DEPEND *(planned Phase 0-D; self-hosted Bengali font)*
 - `drizzle-kit@0.31.11` — MIT — DEPEND (dev/CI migrations only)
-- `vite@8.4.4` + `@cloudflare/vite-plugin@2.1.1` — MIT — DEPEND (dev/build only)
+- `vite@8.4.4` + `@cloudflare/vite-plugin@1.72.2` — MIT — DEPEND (dev/build only)
 - `wrangler@4.175.0` — MIT OR Apache-2.0 — DEPEND (dev/deploy CLI only)
-- `typescript@7.0.2` — Apache-2.0 — DEPEND (dev typecheck only; verify TS 7 plugin compat in Phase 0)
-- `vitest@4.1.12` + `@cloudflare/vitest-pool-workers@0.23.0` — MIT — DEPEND (dev/CI tests only; pinned to Vitest 4.1.x for peer compatibility)
+- `@cloudflare/workers-types@5.20261216.1` — MIT OR Apache-2.0 — DEPEND (dev type definitions only)
+- `typescript@7.0.2` — Apache-2.0 — DEPEND (dev typecheck only; verified clean in Phase 0)
+- `vitest@5.1.2` + `@cloudflare/vitest-plugin@1.12.1` — MIT — DEPEND (dev/CI tests only)
 - `html-validate@11.29.0` — MIT — DEPEND (CI gate only)
-- `@axe-core/cli@4.14.1` — MPL-2.0 — DEPEND (CI gate only — **never vendored or shipped**)
-- `@lhci/cli@0.17.0` — Apache-2.0 — DEPEND (CI gate only)
+- `@axe-core/cli@4.14.1` — MPL-2.0 — DEPEND *(planned Phase 0-D/12; CI gate only — **never vendored or shipped**)*
+- `@lhci/cli@0.17.0` — Apache-2.0 — DEPEND *(planned Phase 12; CI gate only)*
 
 ## Open (decide-once / gate items not yet answered)
 

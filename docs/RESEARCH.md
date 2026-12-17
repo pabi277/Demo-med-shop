@@ -60,7 +60,7 @@ A bilingual (**English + Bengali**), mobile-first, two-face **smart clinic websi
 | Auth / CSRF | Web Crypto (`PBKDF2-SHA-256`, `SHA-256`, `timingSafeEqual`) + D1 sessions | Web Standard | Built-in | **BUILD** | Zero deps; fits Workers. **100k iteration cap** — see §6. |
 | PDF slips / receipts | HTML `@media print` + `window.print()` | Web Standard | Built-in | **BUILD** | 0 KB bloat; **accurate Bengali conjunct (যুক্তাক্ষর) shaping**; direct counter printing. |
 | Excel export & charts | UTF-8 BOM RFC 4180 CSV + inline SVG bars | Own code | N/A | **BUILD** | Intact Bengali in Excel; escapes leading `= + - @ \t \r`; avoids 200 KB chart lib for 2 bars. |
-| Tests (CI) | `vitest` + `@cloudflare/vitest-pool-workers` | MIT | `4.1.12` / `0.23.0` | **DEPEND** | **Pinned to Vitest `4.1.12` (not `5.1.2`)** because `vitest-pool-workers@0.23.0` requires peer `vitest ^4.1.0`. |
+| Tests (CI) | `vitest` + `@cloudflare/vitest-pool-workers` | MIT | `4.1.12` / `0.23.0` | **DEPEND** | **Superseded in Phase 0** by `vitest@5.1.2` + `@cloudflare/vitest-plugin@1.12.1` (MIT, 2026-12-16) after npm 10.9.8 Arborist crashed on `vitest-pool-workers@0.23.0` peer resolution; see `docs/DECISIONS.md`. |
 | Quality gates (CI) | `html-validate` · `@axe-core/cli` · `@lhci/cli` | MIT · MPL-2.0 *(CI only)* · Apache-2.0 | `11.29.0` · `4.14.1` · `0.17.0` | **DEPEND** | `@axe-core/cli` is MPL-2.0 — **CI tool only, never shipped**. |
 | Vercel Hobby | `vercel.com` | Commercial ToS | 2026-10-19 | **REJECT** | Bans commercial use (incl. client pitches/paid work); Oct 2026 ToS adds AI model training on Hobby content. |
 | GitHub Pages free | `pages.github.com` | GitHub ToS | Active | **REJECT** | Static-only; bans commercial/business use on free tier. |
