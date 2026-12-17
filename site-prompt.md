@@ -25,11 +25,11 @@
 
 - **Current phase:** **Phase 0 of 14 — Bootstrap, Snapshot, D1 Schema & Hello Deploy** · status: 🚧 *(code, 16-table D1 schema/seed, CI & Arena live preview complete; awaiting owner's 4-step Cloudflare Workers Builds + D1 connection for the permanent `*.workers.dev` preview URL)*
 - **Last CI run:** `50128797216` (green, 30s, `https://github.com/pabi277/Demo-med-shop/actions/runs/50128797216`) · code tip sha: `3e099ec2c376077496624ae178535dd48fa9c4af`
-- **Preview URL:** Arena session live preview (`Website`, port `4173`) · permanent `*.workers.dev` URL pending owner's Cloudflare setup
+- **Preview URL:** Arena session live preview (`Website`, port `4173`) · Cloudflare Worker `demo-med-shop` Preview build wired (`database_id: 8fdbfaa6-767c-4ce3-9e19-b351b4696d34`); awaiting owner's confirmation of the generated `*.workers.dev` preview URL after the first branch build & remote D1 migration.
 - **Last phase record:** `docs/phases/00-bootstrap.md`
 - **Decisions (never re-ask — see `docs/DECISIONS.md`):** Plan **approved** (2026-12-17) · Option A (all 9 core modules, 4 dashboards, shopkeeper demo) · Tier 4 Cloudflare Workers + D1 + Hono 5 JSX SSR + Drizzle + Tailwind v4 (`@tailwindcss/cli@4.3.5`, `@cloudflare/vite-plugin@1.72.2`, `@cloudflare/vitest-plugin@1.12.1` + `vitest@5.1.2`) · Bilingual `en` + `bn` (`/en/`, `/bn/`) · Analytics: none · Monetization: clinic fees (cash demo in v1, no ads, Razorpay deferred) · Time budget: flexible (14 phases) · Waiver: Law 13 → Tier 4 · Repo: `pabi277/Demo-med-shop` · License: MIT · Site: Bhunia Medical (Demo) · Domain: free `*.workers.dev` now, buy later · Git author: `pabi277 <204871773+pabi277@users.noreply.github.com>` · Cloudflare setup: owner connects after Phase 0 build/CI verification.
 - **Mirrors (off unless owner approves):** Sheets: not used · Docs: not used · Drive: not used · Notion: not used · Linear: not used · Vercel: not used.
-- **Open items:** Owner completes first-use Cloudflare Workers Builds + D1 setup (₹0, no card), pastes the real D1 `database_id` (not a secret) so `wrangler.jsonc` can be updated, runs remote migration + seed (or sets up Workers build preview), and sets the `SESSION_PEPPER` secret (never pasted in chat) ahead of Phase 3.
+- **Open items:** Confirm the Cloudflare Workers Preview build URL for `arena/40a68095-demo-med-shop` (from `demo-med-shop` → Deployments / Previews), apply `drizzle/0000_initial_schema.sql` once on remote D1 `bhunia-medical-db` (via D1 Console or `npx wrangler d1 migrations apply DB --remote`), and set the `SESSION_PEPPER` secret in both Production and Previews Base (never pasted in chat) ahead of Phase 3.
 
 ## How to continue
 

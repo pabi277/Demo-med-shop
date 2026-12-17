@@ -6,7 +6,7 @@
 - **CI:** run `50128797216` green (30s, `https://github.com/pabi277/Demo-med-shop/actions/runs/50128797216`) · **Code tip SHA:** `3e099ec2c376077496624ae178535dd48fa9c4af` · **Provenance:** AppFlow @ `6cabdd132690c65ef120f25508c709ea198172a3` (reference only)
 - **Preview:**
   - **Arena live preview (session sandbox):** running `Website` on `0.0.0.0:4173` (`npm run preview`) — *shows: amber Demo Mode banner, Bhunia Medical (Demo) Navy/White/Medical Green header with `EN | বাংলা` toggle, Phase 0 hero, live D1 health card (`Connected`, `16 / 16` tables, `Seeded (synthetic)`, `6` specializations, `6` sample doctors, `8` services, `8` sample bookings), `/api/health` JSON link, and honest Phases 0-D–12 roadmap list (zero dead links or placeholder buttons).*
-  - **Permanent Cloudflare `*.workers.dev` preview URL:** pending owner's free 4-step Cloudflare Workers Builds + D1 setup (deferred until after local/CI verification per owner decision 2026-12-17).
+  - **Permanent Cloudflare `*.workers.dev` preview URL:** Cloudflare Worker project `demo-med-shop` is connected to `pabi277/Demo-med-shop` with Preview builds enabled (`npx wrangler preview`), and `wrangler.jsonc` is updated with `name: "demo-med-shop"`, real D1 `database_id` (`8fdbfaa6-767c-4ce3-9e19-b351b4696d34`), and the `previews` block (required because Cloudflare Worker Previews do not inherit top-level vars/bindings). Awaiting verification of the branch preview URL once Cloudflare finishes building `arena/40a68095-demo-med-shop` and running `drizzle/0000_initial_schema.sql` on remote D1.
 
 ## Parts
 

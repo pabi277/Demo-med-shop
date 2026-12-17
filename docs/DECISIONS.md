@@ -18,6 +18,7 @@
 - **2026-12-17** — Git author identity? — **`pabi277 <204871773+pabi277@users.noreply.github.com>`** (confirmed 2026-12-17; GitHub privacy-preserving noreply address matching `git var`).
 - **2026-12-17** — Site name + domain strategy? — **Bhunia Medical** (displayed as **Bhunia Medical (Demo)** while `DEMO_MODE=true`) · **Free `*.workers.dev` subdomain now; custom domain purchase later** (separate money gate when it happens).
 - **2026-12-17** — Cloudflare first-use setup timing? — Build and verify Phase 0 locally + CI first (with Arena live preview), then guide the owner click-by-click through the free Cloudflare Workers Builds + D1 setup before marking Phase 0's permanent `*.workers.dev` preview complete.
+- **2026-12-17** — Cloudflare Worker project & D1 DB ID — Owner connected `pabi277/Demo-med-shop` to Cloudflare Worker project **`demo-med-shop`** (with Build `npm run build`, Deploy `npx wrangler deploy`, Preview `npx wrangler preview`, Preview builds enabled) and created D1 database **`bhunia-medical-db`** (`database_id`: `8fdbfaa6-767c-4ce3-9e19-b351b4696d34`, non-secret UUID).
 
 ## Law waivers (owner-approved exceptions to `site-rule.md`)
 
