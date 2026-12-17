@@ -1,0 +1,7 @@
+# robots.txt — default: open to crawlers, point at the sitemap.
+# Change only with a recorded reason in docs/DECISIONS.md; hiding real
+# content to game crawlers is forbidden (RULES law 10).
+User-agent: *
+Allow: /
+
+Sitemap: [SITE_BASE_URL]/sitemap.xml
