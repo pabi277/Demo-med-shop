@@ -1,0 +1,4 @@
+# Test-only ChromeDriver binary for the pinned @axe-core/cli browser run.
+# The pinned wheel is Apache-2.0; the browser tooling is never shipped in the Worker.
+chromedriver-py==158.0.8127.91 \
+    --hash=sha256:4230dc7aec428c2790baebe19ec5918b2a533bd088ca60be8b85b6ff6267a8f0

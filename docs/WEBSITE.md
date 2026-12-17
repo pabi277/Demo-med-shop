@@ -4,6 +4,35 @@
 
 > Page-by-page specification (per AppFlow `PLAN.md` §1 & `knowledge/dedicated-website.md`). Ships the **two-face dedicated website** by default — a rich, mobile-first **human face** and a simple, factual **AI face** (`answers.html` + `llms.txt`) — in both **English (`/en/`)** and **Bengali (`/bn/`)**, backed by the 4 role dashboards. All pages in v1 display clearly labeled **sample demo data** (zero invented real clinic claims, Law 14).
 
+## Frozen Design Tokens & Shared Shell (Phase 0-D)
+
+**Status: frozen 2026-12-17.** These values are the single source of truth for every page and component. Tailwind utilities must resolve to this palette; do not use an unrelated default Tailwind color shade or an arbitrary hex value.
+
+| Token | Value | Use |
+|---|---|---|
+| `navy-900` | `#0B2545` | Primary text, brand mark, hero surface |
+| `navy-800` | `#133C68` | Navy hover and secondary hero surface |
+| `navy-100` | `#DBE7F2` | Quiet informational border |
+| `navy-50` | `#EEF4FA` | Quiet informational surface |
+| `green-900` | `#064E3B` | Deep semantic green |
+| `green-800` | `#0B6145` | Accessible green text and icons |
+| `green-700` | `#0E7A57` | Primary medical-green action |
+| `green-400` | `#34D399` | Accent only |
+| `green-200` | `#A7F3D0` | Success border |
+| `green-100` | `#D1FAE5` | Light text on navy |
+| `green-50` | `#ECFDF5` | Success surface |
+| `white` | `#FFFFFF` | Content surface and reversed text |
+| `surface` | `#F6F9FC` | Page canvas |
+| `ink-muted` | `#475569` | Supporting text |
+| `border` | `#CBD5E1` | Standard component boundary |
+| `border-ui` | `#64748B` | High-visibility control boundary |
+| `warning` / `warning-50` / `warning-border` | `#92400E` / `#FFFBEB` / `#FCD34D` | Demo notices and warning state only |
+| `error` / `error-50` | `#B91C1C` / `#FEF2F2` | Actionable error state only |
+
+**Typography and delivery:** English uses self-hosted `@fontsource-variable/plus-jakarta-sans@5.3.1` (OFL-1.1, variable Latin WOFF2, 27,348 bytes); Bengali uses self-hosted `@fontsource-variable/noto-sans-bengali@5.3.1` (OFL-1.1, variable Bengali WOFF2, 107,720 bytes). English pages preload Plus Jakarta Sans; the `বাংলা` language-toggle label uses Noto Sans Bengali on demand so that it remains legible when the host system has no Bengali font. Bengali pages preload Noto for Bengali glyphs and use a system fallback for Latin glyphs. The transfer-budget check counts both WOFF2 files on English routes because both can be requested. Font files and their OFL notices are copied from pinned npm packages during the build into `public/assets/fonts/` and served locally—no font CDN or runtime fetch. Reduced-motion preferences are respected; color is never the only status cue.
+
+**Icons and shell:** `@tabler/icons@3.59.0` (MIT) supplies an inline, one-page SVG sprite subset only—no icon font, remote asset, React wrapper, or client runtime. The shared Hono JSX shell owns the skip link, accessible `<details>` mobile drawer, `DEMO_MODE` banner, `EN | বাংলা` route-preserving toggle, semantic footer, and safe WhatsApp demo popover (it never opens WhatsApp or sends a message). Locale pages emit absolute canonical plus `en`, `bn`, and `x-default` alternates. The Phase 0-D `/demo-tokens` specimen and localized variants are preview-only, require both `ENVIRONMENT=preview` and `DEMO_MODE=true`, and carry both meta and response-header `noindex`.
+
 ## Sitemap Tree (No Code)
 
 - `/` → redirects (`302`) to `/en/` (or saved locale cookie `/bn/` when explicitly selected by the user)

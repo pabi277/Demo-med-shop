@@ -10,3 +10,15 @@ export interface Env {
 export interface AppEnv {
   Bindings: Env;
 }
+
+export interface HealthSnapshot {
+  ok: boolean;
+  dbConnected: boolean;
+  tablesCount: number;
+  counts: {
+    specializations: number;
+    doctors: number;
+    services: number;
+    appointments: number;
+  } | null;
+}

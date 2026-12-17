@@ -7,4 +7,6 @@ Disallow: /patient/
 Disallow: /print/
 Disallow: /api/
 Disallow: /demo-tokens
+Disallow: /en/demo-tokens
+Disallow: /bn/demo-tokens
 Disallow: /queue-display
