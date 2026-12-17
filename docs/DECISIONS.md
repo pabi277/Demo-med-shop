@@ -41,6 +41,9 @@
 - **2026-12-17** — **`@cloudflare/vitest-plugin@1.12.1` + `vitest@5.1.2` (instead of `@cloudflare/vitest-pool-workers@0.23.0` + `vitest@4.1.12`)** — `@cloudflare/vitest-pool-workers@0.23.0` pinned an older `miniflare@5.20260815.0-alpha` and triggered an npm 10.9.8 Arborist `#loadPeerSet` (`edgesOut`) crash against `@vitest/browser-playwright@5.1.2`. The official replacement `@cloudflare/vitest-plugin@1.12.1` (MIT, published 2026-12-16) aligns with `miniflare@5.20261210.1` and `vitest@5.1.2` cleanly (zero peer errors). — *Reversible on objection.*
 - **2026-12-17** — **`@cloudflare/vite-plugin@1.72.2` (`latest-1`) instead of `2.1.1`** — `2.1.1` (published 2026-12-16) dropped `wrangler.jsonc` loading in favor of `cloudflare.config.ts`. Pinning `1.72.2` (published 2026-12-11, supports `vite@8` and `wrangler@^4.171.0`) keeps `wrangler.jsonc` as the single source of truth across Wrangler CLI, D1 migrations, `getPlatformProxy`, `@cloudflare/vitest-plugin`, and Cloudflare Workers Builds. — *Reversible on objection.*
 - **2026-12-17** — **Phase 0 preview frame headers** — `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, and `Permissions-Policy` are enabled in Phase 0 (plus `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store` on `/api/*`). `X-Frame-Options` / `frame-ancestors` are omitted during dev/preview so cross-origin preview sandboxes (such as Arena's live preview iframe) render cleanly; strict production CSP ships in Phase 12. — *Reversible on objection.*
+- **2026-12-17** — **Bilingual font delivery** — English pages preload the self-hosted Plus Jakarta Sans variable Latin subset; the `বাংলা` language-toggle label uses self-hosted Noto Sans Bengali on demand so it remains legible without an OS Bengali font. Bengali pages preload Noto for Bengali glyphs and use a system fallback for Latin glyphs. Transfer budgets count every WOFF2 file each locale route can request (both fonts for EN, Noto for BN); only the primary locale font is preloaded. Font files and OFL notices are copied from pinned packages during the build. — *Reversible on objection.*
+- **2026-12-17** — **First-load weight accounting** — The ≤150 KiB page-transfer budget counts HTML and CSS after Brotli compression plus the full WOFF2 bytes requested by that locale; this models the browser-facing Worker Static Assets transfer instead of charging compressible text at its raw source size. — *Reversible on objection.*
+- **2026-12-17** — **Safe-demo WhatsApp control** — Use the native HTML Popover API for a dismissible safety notice; do not use a WhatsApp URL, phone number, external API, or client script. — *Reversible on objection.*
 
 ## Third-party licences (pinned in `package.json`, verified 2026-12-17)
 
@@ -49,9 +52,9 @@
 - `zod@4.6.7` — MIT — DEPEND (runtime validation)
 - `@hono/zod-validator@0.9.1` — MIT — DEPEND (runtime validation middleware)
 - `tailwindcss@4.3.5` + `@tailwindcss/cli@4.3.5` — MIT — DEPEND (build CSS)
-- `@tabler/icons@3.59.0` — MIT — ADAPT *(planned Phase 0-D; inline subset of ~30–40 SVGs only; credit kept)*
-- `@fontsource-variable/plus-jakarta-sans@5.3.1` — OFL-1.1 — DEPEND *(planned Phase 0-D; self-hosted Latin font)*
-- `@fontsource-variable/noto-sans-bengali@5.3.1` — OFL-1.1 — DEPEND *(planned Phase 0-D; self-hosted Bengali font)*
+- `@tabler/icons@3.59.0` — MIT — ADAPT *(Phase 0-D: 11-icon inline SVG sprite subset; attribution in `src/components/icons.tsx`; full MIT notice at `docs/licenses/Tabler-Icons-MIT.txt`)*
+- `@fontsource-variable/plus-jakarta-sans@5.3.1` — OFL-1.1 — DEPEND *(Phase 0-D: self-hosted variable Latin WOFF2; build copies the package's OFL notice into Static Assets)*
+- `@fontsource-variable/noto-sans-bengali@5.3.1` — OFL-1.1 — DEPEND *(Phase 0-D: self-hosted variable Bengali WOFF2; build copies the package's OFL notice into Static Assets)*
 - `drizzle-kit@0.31.11` — MIT — DEPEND (dev/CI migrations only)
 - `vite@8.4.4` + `@cloudflare/vite-plugin@1.72.2` — MIT — DEPEND (dev/build only)
 - `wrangler@4.175.0` — MIT OR Apache-2.0 — DEPEND (dev/deploy CLI only)
@@ -59,7 +62,7 @@
 - `typescript@7.0.2` — Apache-2.0 — DEPEND (dev typecheck only; verified clean in Phase 0)
 - `vitest@5.1.2` + `@cloudflare/vitest-plugin@1.12.1` — MIT — DEPEND (dev/CI tests only)
 - `html-validate@11.29.0` — MIT — DEPEND (CI gate only)
-- `@axe-core/cli@4.14.1` — MPL-2.0 — DEPEND *(planned Phase 0-D/12; CI gate only — **never vendored or shipped**)*
+- `@axe-core/cli@4.14.1` — MPL-2.0 — DEPEND *(Phase 0-D: CI-only EN/BN accessibility gate; never imported into the Worker or shipped)*
 - `@lhci/cli@0.17.0` — Apache-2.0 — DEPEND *(planned Phase 12; CI gate only)*
 
 ## Open (decide-once / gate items not yet answered)

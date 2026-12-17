@@ -29,8 +29,8 @@ const EXPECTED_TABLES = [
   'users',
 ];
 
-function req(path: string, init?: RequestInit) {
-  return app.request(`http://example.test${path}`, init, env);
+function req(path: string, init?: RequestInit, bindings = env) {
+  return app.request(`https://example.test${path}`, init, bindings);
 }
 
 describe('Phase 0 — D1 schema & migrations', () => {

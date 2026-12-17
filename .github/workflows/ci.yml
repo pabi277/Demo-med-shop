@@ -46,5 +46,14 @@ jobs:
       - name: Run Workers + D1 integration tests
         run: npm test
 
-      - name: Run HTML validation, link, budget & secret checks
+      - name: Run HTML validation, link, transfer budget & secret checks
         run: npm run check:html
+
+      - name: Install pinned ChromeDriver for axe
+        run: |
+          python3 -m venv "$RUNNER_TEMP/a11y-venv"
+          "$RUNNER_TEMP/a11y-venv/bin/python" -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r requirements-a11y.txt
+          echo "PYTHON=$RUNNER_TEMP/a11y-venv/bin/python" >> "$GITHUB_ENV"
+
+      - name: Run axe accessibility checks on EN/BN preview routes
+        run: npm run check:a11y

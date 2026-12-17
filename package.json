@@ -8,9 +8,11 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "npm run build:css && vite --host 0.0.0.0 --port 5173",
+    "dev": "npm run build:assets && vite --host 0.0.0.0 --port 5173",
+    "build:fonts": "node scripts/copy-font-assets.mjs",
     "build:css": "tailwindcss -i src/styles/app.css -o public/assets/app.css --minify",
-    "build": "npm run build:css && vite build",
+    "build:assets": "npm run build:fonts && npm run build:css",
+    "build": "npm run build:assets && vite build",
     "preview": "npm run build && vite preview --host 0.0.0.0 --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -20,7 +22,8 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:seed:local": "node scripts/seed-local.mjs",
     "check:html": "node scripts/check-quality.mjs",
-    "check": "npm run typecheck && npm run build && npm test && npm run check:html",
+    "check:a11y": "node scripts/check-a11y.mjs",
+    "check": "npm run db:check && npm run typecheck && npm run build && npm test && npm run check:html && npm run check:a11y",
     "cf-typegen": "wrangler types"
   },
   "dependencies": {
@@ -30,9 +33,14 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/cli": "4.14.1",
     "@cloudflare/vite-plugin": "1.72.2",
     "@cloudflare/vitest-plugin": "1.12.1",
     "@cloudflare/workers-types": "5.20261216.1",
+    "@fontsource-variable/noto-sans-bengali": "5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+    "@sparticuz/chromium": "158.0.1",
+    "@tabler/icons": "3.59.0",
     "@tailwindcss/cli": "4.3.5",
     "drizzle-kit": "0.31.11",
     "html-validate": "11.29.0",
