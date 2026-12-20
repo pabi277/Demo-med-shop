@@ -4,13 +4,15 @@ import type { Locale } from '../i18n/types';
 import { getLocalizedPath } from '../i18n';
 import { Icon, type IconName } from './icons';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'quiet';
+export type ButtonVariant = 'primary' | 'secondary' | 'accent' | 'quiet';
 
 const buttonStyles: Record<ButtonVariant, string> = {
   primary:
     'border border-navy-900 bg-navy-900 text-white hover:bg-navy-800 hover:border-navy-800',
   secondary:
     'border border-border-ui bg-white text-navy-900 hover:bg-navy-50',
+  accent:
+    'border border-green-700 bg-green-700 text-white hover:border-green-800 hover:bg-green-800',
   quiet:
     'border border-transparent bg-transparent text-green-800 underline underline-offset-4 hover:text-navy-900',
 };
@@ -26,6 +28,8 @@ interface ButtonProps {
   disabled?: boolean;
   class?: string;
   ariaLabel?: string;
+  /** Optional extra attributes (only for non-sensitive data-* hooks such as map-facade controls). */
+  attrs?: Record<string, string | number | boolean | undefined>;
 }
 
 export const Button: FC<ButtonProps> = ({
@@ -36,6 +40,7 @@ export const Button: FC<ButtonProps> = ({
   disabled = false,
   class: className = '',
   ariaLabel,
+  attrs,
 }) => {
   const classes = `${buttonBase} ${buttonStyles[variant]} ${className}`.trim();
 
@@ -47,6 +52,7 @@ export const Button: FC<ButtonProps> = ({
         aria-label={ariaLabel}
         aria-disabled={disabled ? 'true' : undefined}
         tabindex={disabled ? -1 : undefined}
+        {...attrs}
       >
         {children}
       </a>
@@ -59,6 +65,7 @@ export const Button: FC<ButtonProps> = ({
       class={`${classes} disabled:cursor-not-allowed disabled:opacity-60`}
       disabled={disabled}
       aria-label={ariaLabel}
+      {...attrs}
     >
       {children}
     </button>
@@ -74,12 +81,13 @@ const badgeStyles: Record<BadgeTone, string> = {
   error: 'border-error bg-error-50 text-error',
 };
 
-export const Badge: FC<{ tone?: BadgeTone; children: Child }> = ({
+export const Badge: FC<{ tone?: BadgeTone; children: Child; class?: string }> = ({
   tone = 'info',
   children,
+  class: className = '',
 }) => (
   <span
-    class={`inline-flex min-h-7 items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${badgeStyles[tone]}`}
+    class={`inline-flex min-h-7 items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${badgeStyles[tone]} ${className}`.trim()}
   >
     {children}
   </span>
@@ -126,11 +134,16 @@ export const Card: FC<CardProps> = ({
   </section>
 );
 
+export const fieldControlBase =
+  'w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:bg-navy-50';
+
+export const fieldLabelBase = 'block text-sm font-semibold text-navy-900';
+
 interface InputFieldProps {
   id: string;
   label: string;
   name?: string;
-  type?: 'text' | 'email' | 'tel' | 'search';
+  type?: 'text' | 'email' | 'tel' | 'search' | 'password';
   value?: string;
   placeholder?: string;
   hint?: string;
@@ -138,6 +151,9 @@ interface InputFieldProps {
   required?: boolean;
   readOnly?: boolean;
   disabled?: boolean;
+  maxLength?: number;
+  inputMode?: 'text' | 'tel' | 'email' | 'numeric' | 'search';
+  autocomplete?: string;
 }
 
 export const InputField: FC<InputFieldProps> = ({
@@ -152,6 +168,9 @@ export const InputField: FC<InputFieldProps> = ({
   required = false,
   readOnly = false,
   disabled = false,
+  maxLength,
+  inputMode,
+  autocomplete,
 }) => {
   const describedBy = [hint ? `${id}-hint` : '', error ? `${id}-error` : '']
     .filter(Boolean)
@@ -159,7 +178,7 @@ export const InputField: FC<InputFieldProps> = ({
 
   return (
     <div class="space-y-1.5">
-      <label for={id} class="block text-sm font-semibold text-navy-900">
+      <label for={id} class={fieldLabelBase}>
         {label}
         {required ? <span class="ml-1 text-error" aria-hidden="true">*</span> : null}
       </label>
@@ -172,10 +191,145 @@ export const InputField: FC<InputFieldProps> = ({
         required={required}
         readonly={readOnly}
         disabled={disabled}
+        maxlength={maxLength}
+        inputmode={inputMode}
+        autocomplete={autocomplete}
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={describedBy || undefined}
-        class={`min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-sm text-navy-900 placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:bg-navy-50 ${error ? 'border-error' : 'border-border-ui'}`}
+        class={`min-h-11 ${fieldControlBase} ${error ? 'border-error' : 'border-border-ui'}`}
       />
+      {hint ? (
+        <p id={`${id}-hint`} class="text-xs leading-relaxed text-ink-muted">
+          {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={`${id}-error`} class="text-xs font-medium leading-relaxed text-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+};
+
+interface TextareaFieldProps {
+  id: string;
+  label: string;
+  name?: string;
+  value?: string;
+  placeholder?: string;
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  rows?: number;
+  maxLength?: number;
+}
+
+export const TextareaField: FC<TextareaFieldProps> = ({
+  id,
+  label,
+  name,
+  value,
+  placeholder,
+  hint,
+  error,
+  required = false,
+  rows = 5,
+  maxLength,
+}) => {
+  const describedBy = [hint ? `${id}-hint` : '', error ? `${id}-error` : '']
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <div class="space-y-1.5">
+      <label for={id} class={fieldLabelBase}>
+        {label}
+        {required ? <span class="ml-1 text-error" aria-hidden="true">*</span> : null}
+      </label>
+      <textarea
+        id={id}
+        name={name}
+        rows={rows}
+        maxlength={maxLength}
+        placeholder={placeholder}
+        required={required}
+        aria-invalid={error ? 'true' : undefined}
+        aria-describedby={describedBy || undefined}
+        class={`${fieldControlBase} ${error ? 'border-error' : 'border-border-ui'}`}
+      >
+        {value}
+      </textarea>
+      {hint ? (
+        <p id={`${id}-hint`} class="text-xs leading-relaxed text-ink-muted">
+          {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={`${id}-error`} class="text-xs font-medium leading-relaxed text-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+};
+
+interface CheckboxFieldProps {
+  id: string;
+  label: string;
+  name?: string;
+  value?: string;
+  checked?: boolean;
+  hint?: string;
+  error?: string;
+  required?: boolean;
+}
+
+/**
+ * Consent-style checkbox that is ALWAYS rendered unticked unless the caller
+ * explicitly passes `checked` (never pre-checked for consent).
+ */
+export const CheckboxField: FC<CheckboxFieldProps> = ({
+  id,
+  label,
+  name,
+  value = 'on',
+  checked = false,
+  hint,
+  error,
+  required = false,
+}) => {
+  const describedBy = [hint ? `${id}-hint` : '', error ? `${id}-error` : '']
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <div class="space-y-1.5">
+      <label
+        class={`flex items-start gap-3 rounded-xl border p-3.5 text-sm leading-relaxed text-navy-900 ${
+          error ? 'border-error bg-error-50' : 'border-border-ui bg-white'
+        }`}
+      >
+        <input
+          id={id}
+          name={name}
+          type="checkbox"
+          value={value}
+          checked={checked}
+          required={required}
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={describedBy || undefined}
+          class="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded border-border-ui accent-green-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700 focus-visible:ring-offset-2"
+        />
+        <span>
+          <span class="font-semibold">{label}</span>
+          {required ? (
+            <span class="ml-1 font-normal text-error" aria-hidden="true">
+              *
+            </span>
+          ) : null}
+        </span>
+      </label>
       {hint ? (
         <p id={`${id}-hint`} class="text-xs leading-relaxed text-ink-muted">
           {hint}
@@ -255,8 +409,10 @@ export const Alert: FC<{
   tone?: AlertTone;
   title: string;
   children: Child;
-}> = ({ tone = 'info', title, children }) => (
+  id?: string;
+}> = ({ tone = 'info', title, children, id }) => (
   <div
+    id={id}
     class={`flex gap-3 rounded-xl border p-4 ${alertStyles[tone]}`}
     role={tone === 'error' ? 'alert' : 'status'}
     aria-live={tone === 'error' ? 'assertive' : 'polite'}
@@ -343,9 +499,34 @@ export const LanguageToggle: FC<{
   </nav>
 );
 
+const navLinkBase =
+  'inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700';
+
+interface NavItem {
+  suffix: string;
+  label: string;
+}
+
+function getPublicNavItems(messages: Dictionary): NavItem[] {
+  return [
+    { suffix: '/', label: messages.nav.home },
+    { suffix: '/about', label: messages.nav.about },
+    { suffix: '/services', label: messages.nav.services },
+    { suffix: '/pharmacy', label: messages.nav.pharmacy },
+    { suffix: '/faq', label: messages.nav.faq },
+    { suffix: '/contact', label: messages.nav.contact },
+  ];
+}
+
+function normalizeSuffix(suffix: string | undefined): string {
+  if (!suffix || suffix === '') return '/';
+  return suffix.startsWith('/') ? suffix : `/${suffix}`;
+}
+
 interface SiteHeaderProps {
   locale: Locale;
   suffix: string;
+  activeSuffix?: string;
   messages: Dictionary;
   isDemo: boolean;
   showDesignLink: boolean;
@@ -355,32 +536,45 @@ const NavigationLinks: FC<{
   locale: Locale;
   messages: Dictionary;
   showDesignLink: boolean;
+  activeSuffix?: string;
   onMobile?: boolean;
-}> = ({ locale, messages, showDesignLink, onMobile = false }) => (
-  <nav
-    aria-label={onMobile ? `${messages.header.primaryNavigation} · ${messages.header.menu}` : messages.header.primaryNavigation}
-    class={onMobile ? 'grid gap-1' : 'hidden items-center gap-1 md:flex'}
-  >
-    <a
-      href={getLocalizedPath(locale, '/')}
-      class="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+}> = ({ locale, messages, showDesignLink, activeSuffix, onMobile = false }) => {
+  const active = normalizeSuffix(activeSuffix);
+  const items = getPublicNavItems(messages);
+  return (
+    <nav
+      aria-label={onMobile ? messages.header.mobileNavigation : messages.header.primaryNavigation}
+      class={onMobile ? 'grid gap-1' : 'hidden items-center lg:flex'}
     >
-      {messages.header.home}
-    </a>
-    {showDesignLink ? (
-      <a
-        href={getLocalizedPath(locale, '/demo-tokens')}
-        class="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold text-navy-900 hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
-      >
-        {messages.header.designKit}
-      </a>
-    ) : null}
-  </nav>
-);
+      {items.map((item) => {
+        const isActive = active === item.suffix;
+        return (
+          <a
+            key={item.suffix}
+            href={getLocalizedPath(locale, item.suffix)}
+            aria-current={isActive ? 'page' : undefined}
+            class={`${navLinkBase} ${isActive ? 'bg-navy-50' : ''}`}
+          >
+            {item.label}
+          </a>
+        );
+      })}
+      {showDesignLink ? (
+        <a
+          href={getLocalizedPath(locale, '/demo-tokens')}
+          class={navLinkBase}
+        >
+          {messages.nav.designKit}
+        </a>
+      ) : null}
+    </nav>
+  );
+};
 
 export const SiteHeader: FC<SiteHeaderProps> = ({
   locale,
   suffix,
+  activeSuffix,
   messages,
   isDemo,
   showDesignLink,
@@ -407,9 +601,16 @@ export const SiteHeader: FC<SiteHeaderProps> = ({
         </span>
       </a>
 
+      <NavigationLinks
+        locale={locale}
+        messages={messages}
+        showDesignLink={showDesignLink}
+        activeSuffix={activeSuffix}
+      />
+
       <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
         <LanguageToggle locale={locale} suffix={suffix} messages={messages} />
-        <details class="relative md:hidden">
+        <details class="relative lg:hidden">
           <summary
             class="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center rounded-lg border border-border-ui bg-white text-navy-900 hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
             aria-label={messages.header.openMenu}
@@ -417,21 +618,17 @@ export const SiteHeader: FC<SiteHeaderProps> = ({
             <Icon name="menu" size={21} />
             <span class="sr-only">{messages.header.menu}</span>
           </summary>
-          <div class="absolute right-0 top-full z-40 mt-2 min-w-48 rounded-xl border border-border bg-white p-2 shadow-card">
+          <div class="absolute right-0 top-full z-40 mt-2 min-w-52 rounded-xl border border-border bg-white p-2 shadow-card">
             <NavigationLinks
               locale={locale}
               messages={messages}
               showDesignLink={showDesignLink}
+              activeSuffix={activeSuffix}
               onMobile
             />
           </div>
         </details>
       </div>
-      <NavigationLinks
-        locale={locale}
-        messages={messages}
-        showDesignLink={showDesignLink}
-      />
     </div>
   </header>
 );
@@ -476,16 +673,33 @@ export const SafeDemoWhatsAppButton: FC<{ messages: Dictionary }> = ({
   </div>
 );
 
-export const SiteFooter: FC<{ messages: Dictionary; isDemo: boolean }> = ({
-  messages,
-  isDemo,
-}) => (
+export const SiteFooter: FC<{
+  locale: Locale;
+  messages: Dictionary;
+  isDemo: boolean;
+}> = ({ locale, messages, isDemo }) => (
   <footer class="mt-auto border-t border-border bg-white">
-    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-5 text-center sm:flex-row sm:px-6 sm:text-left">
-      <p class="max-w-2xl text-xs leading-relaxed text-ink-muted">
-        {isDemo ? messages.footer.noteDemo : messages.footer.noteStandard}
-      </p>
-      <SafeDemoWhatsAppButton messages={messages} />
+    <div class="mx-auto max-w-6xl px-4 py-5 sm:px-6">
+      <nav
+        aria-label={messages.footer.navLabel}
+        class="flex flex-wrap items-center gap-x-1 gap-y-0.5"
+      >
+        {getPublicNavItems(messages).map((item) => (
+          <a
+            key={item.suffix}
+            href={getLocalizedPath(locale, item.suffix)}
+            class="inline-flex min-h-11 items-center rounded-lg px-2.5 text-sm font-semibold text-navy-900 hover:bg-navy-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-700"
+          >
+            {item.label}
+          </a>
+        ))}
+      </nav>
+      <div class="mt-2 flex flex-col items-center justify-between gap-4 border-t border-border pt-4 text-center sm:flex-row sm:text-left">
+        <p class="max-w-2xl text-xs leading-relaxed text-ink-muted">
+          {isDemo ? messages.footer.noteDemo : messages.footer.noteStandard}
+        </p>
+        <SafeDemoWhatsAppButton messages={messages} />
+      </div>
     </div>
   </footer>
 );

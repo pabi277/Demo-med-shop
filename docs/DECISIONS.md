@@ -45,14 +45,24 @@
 - **2026-12-17** — **First-load weight accounting** — The ≤150 KiB page-transfer budget counts HTML and CSS after Brotli compression plus the full WOFF2 bytes requested by that locale; this models the browser-facing Worker Static Assets transfer instead of charging compressible text at its raw source size. — *Reversible on objection.*
 - **2026-12-17** — **Safe-demo WhatsApp control** — Use the native HTML Popover API for a dismissible safety notice; do not use a WhatsApp URL, phone number, external API, or client script. — *Reversible on objection.*
 
-## Third-party licences (pinned in `package.json`, verified 2026-12-17)
+### Phase 1 — Public Website — Core Pages (2026-12-20, reversible — object if wrong)
+
+- **2026-12-20** — **Homepage quick search is a server-side GET filter, no client search library** — `GET /{locale}/?q=<text>&specialty=<slug>` filters the six sample doctors in the Worker with a case-insensitive substring match on EN/BN name and specialization; specialty chips are plain links that preserve `q`, and an unknown slug is ignored rather than erroring. Rejected `fuse.js@7.5.0` (Apache-2.0, 417 KB unpacked) and `pagefind@1.6.0` (MIT) as oversized for six rows and unnecessary without JS. — *Reversible on objection; revisit if the directory grows past the Phase 2 paginated list.*
+- **2026-12-20** — **FAQ accordion uses native `<details>/<summary>`, no Radix** — Rejected `@radix-ui/react-accordion@1.3.6` (MIT) for its React peer dependency; `<details>` is keyboard-accessible with zero JS. First item renders `open`. — *Reversible on objection.*
+- **2026-12-20** — **Contact form validates with the existing pinned Zod only** — Rejected `libphonenumber-js@1.13.19` (MIT, 10.2 MB unpacked); one Zod schema + a small `normalizeIndianMobile` rule (`+91` + 10 digits starting 6–9; accepts spaces, dashes, leading `0`) covers the need. Unticked consent checkbox is required; hidden `website` honeypot is silently discarded with a 303 and no insert. Consent notice version `phase1-v1`. — *Reversible on objection.*
+- **2026-12-20** — **Click-to-load map is a self-built facade, not Leaflet or a Maps JS loader** — Rejected `leaflet@1.9.4` (BSD-2-Clause, 3.7 MB unpacked) and `@googlemaps/js-api-loader@2.1.3` (Apache-2.0). Initial HTML contains no `<iframe>` and no Maps/WhatsApp request; a ~0.9 KiB vanilla TS IIFE (`src/client/site.ts` → `public/assets/site.js`, `defer`, contact page only) validates the server-provided URL against `^https://(www.)?google.com/maps/embed?...` and injects the iframe only on button click. In `DEMO_MODE=true` with no owner-verified clinic map URL, the facade targets a clearly labelled West Bengal **demo region** embed (`DEMO_REGION_MAP_URL`); with `DEMO_MODE=false` and no verified URL, no load button is rendered. — *Reversible on objection; an owner-supplied verified Google Maps embed URL replaces the demo region via `site_settings.map_embed_url`.*
+- **2026-12-20** — **Doctor avatars are text monograms, not images** — `DoctorCard` renders initials inside a `role="img"` element with an `aria-label`; no scraped photos or R2 uploads in Phase 1. — *Reversible on objection.*
+- **2026-12-20** — **Built client script is git-ignored like the built CSS** — `public/assets/site.js` joins `public/assets/app.css` in `.gitignore`; `npm run build` (and CI) rebuilds it via `npm run build:client` before the Worker build, so the deployed Static Assets always include it. — *Reversible on objection.*
+- **2026-12-20** — **Deterministic EN/BN date and weekday formatting** — `src/lib/format.ts` uses manual month/weekday tables instead of `Intl.DateTimeFormat('en-IN')`, which produced an extra comma and platform-dependent Bengali month names; Bengali digits are localised in fees, tokens and dates. — *Reversible on objection.*
+
+## Third-party licences (pinned in `package.json`, verified 2026-12-17; no new packages added in Phase 1, 2026-12-20)
 
 - `hono@5.0.3` — MIT — DEPEND (runtime SSR/API)
 - `drizzle-orm@0.45.4` — Apache-2.0 — DEPEND (runtime SQL ORM)
-- `zod@4.6.7` — MIT — DEPEND (runtime validation)
+- `zod@4.6.7` — MIT — DEPEND (runtime validation; Phase 1 contact form schema)
 - `@hono/zod-validator@0.9.1` — MIT — DEPEND (runtime validation middleware)
 - `tailwindcss@4.3.5` + `@tailwindcss/cli@4.3.5` — MIT — DEPEND (build CSS)
-- `@tabler/icons@3.59.0` — MIT — ADAPT *(Phase 0-D: 11-icon inline SVG sprite subset; attribution in `src/components/icons.tsx`; full MIT notice at `docs/licenses/Tabler-Icons-MIT.txt`)*
+- `@tabler/icons@3.59.0` — MIT — ADAPT *(Phase 0-D: 11-icon inline SVG sprite subset; Phase 1: expanded to 35 outline paths in the same sprite, still no runtime; attribution in `src/components/icons.tsx`; full MIT notice at `docs/licenses/Tabler-Icons-MIT.txt`)*
 - `@fontsource-variable/plus-jakarta-sans@5.3.1` — OFL-1.1 — DEPEND *(Phase 0-D: self-hosted variable Latin WOFF2; build copies the package's OFL notice into Static Assets)*
 - `@fontsource-variable/noto-sans-bengali@5.3.1` — OFL-1.1 — DEPEND *(Phase 0-D: self-hosted variable Bengali WOFF2; build copies the package's OFL notice into Static Assets)*
 - `drizzle-kit@0.31.11` — MIT — DEPEND (dev/CI migrations only)

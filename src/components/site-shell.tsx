@@ -13,11 +13,15 @@ interface SiteShellProps {
   messages: Dictionary;
   origin: string;
   suffix: string;
+  /** Current page suffix without the locale prefix; used to mark the active nav link. */
+  activeSuffix?: string;
   isDemo: boolean;
   isPreview: boolean;
   title: string;
   description: string;
   noindex?: boolean;
+  /** Optional path to a deferred client script for this page (e.g. `/assets/site.js`). */
+  scriptSrc?: string;
   children: Child;
 }
 
@@ -26,11 +30,13 @@ export const SiteShell: FC<SiteShellProps> = ({
   messages,
   origin,
   suffix,
+  activeSuffix,
   isDemo,
   isPreview,
   title,
   description,
   noindex = false,
+  scriptSrc,
   children,
 }) => {
   const canonical = new URL(getLocalizedPath(locale, suffix), origin).href;
@@ -61,6 +67,7 @@ export const SiteShell: FC<SiteShellProps> = ({
           crossorigin="anonymous"
         />
         <link rel="stylesheet" href="/assets/app.css" />
+        {scriptSrc ? <script src={scriptSrc} defer></script> : null}
       </head>
       <body class="flex min-h-screen flex-col bg-surface text-navy-900 antialiased">
         <IconSprite />
@@ -74,12 +81,13 @@ export const SiteShell: FC<SiteShellProps> = ({
         <SiteHeader
           locale={locale}
           suffix={suffix}
+          activeSuffix={activeSuffix}
           messages={messages}
           isDemo={isDemo}
           showDesignLink={isPreview && isDemo}
         />
         {children}
-        <SiteFooter messages={messages} isDemo={isDemo} />
+        <SiteFooter locale={locale} messages={messages} isDemo={isDemo} />
       </body>
     </html>
   );

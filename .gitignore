@@ -6,6 +6,7 @@ dist/
 .lighthouseci/
 coverage/
 public/assets/app.css
+public/assets/site.js
 public/assets/fonts/*.woff2
 public/assets/fonts/*-OFL.txt
 tmp-html-check/

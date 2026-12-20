@@ -10,15 +10,28 @@ import { getPlatformProxy } from 'wrangler';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TMP_DIR = path.join(ROOT, 'tmp-a11y-site');
 const BASE_URL = 'http://127.0.0.1:4173';
+const PUBLIC_PAGES = [
+  { suffix: '', output: 'index.html' },
+  { suffix: 'about', output: 'about/index.html' },
+  { suffix: 'services', output: 'services/index.html' },
+  { suffix: 'pharmacy', output: 'pharmacy/index.html' },
+  { suffix: 'faq', output: 'faq/index.html' },
+  { suffix: 'contact', output: 'contact/index.html' },
+];
 const ROUTES = [
-  { route: '/en/', output: 'en/index.html' },
-  { route: '/bn/', output: 'bn/index.html' },
+  ...['en', 'bn'].flatMap((locale) =>
+    PUBLIC_PAGES.map(({ suffix, output }) => ({
+      route: suffix ? `/${locale}/${suffix}` : `/${locale}/`,
+      output: suffix ? `${locale}/${suffix}/${output}` : `${locale}/${output}`,
+    })),
+  ),
   { route: '/en/demo-tokens', output: 'en/demo-tokens/index.html' },
   { route: '/bn/demo-tokens', output: 'bn/demo-tokens/index.html' },
 ];
 const AXE_BIN = path.join(ROOT, 'node_modules', '@axe-core', 'cli', 'dist', 'src', 'bin', 'cli.js');
 const MIME_TYPES = {
   '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
   '.woff2': 'font/woff2',
 };
@@ -53,7 +66,8 @@ async function renderPreviewPages() {
     await applySqlMigrations(proxy.env.DB);
     const { seedDemoData } = await vite.ssrLoadModule('/src/db/seed.ts');
     const { default: app } = await vite.ssrLoadModule('/src/index.tsx');
-    await seedDemoData(proxy.env.DB, new Date('2026-12-17T06:00:00.000Z'));
+    // Seed anchored to today (IST) so the homepage queue teaser renders its populated state under axe.
+    await seedDemoData(proxy.env.DB);
     const previewEnv = { ...proxy.env, DEMO_MODE: 'true', ENVIRONMENT: 'preview' };
 
     for (const { route, output } of ROUTES) {

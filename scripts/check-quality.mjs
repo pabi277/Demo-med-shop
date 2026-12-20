@@ -8,34 +8,36 @@ import { getPlatformProxy } from 'wrangler';
 const ROOT = process.cwd();
 const TMP_DIR = path.join(ROOT, 'tmp-html-check');
 const PAGE_BUDGET_BYTES = 150 * 1024;
-const ROUTES = [
-  {
-    route: '/en/',
-    outFile: 'en/index.html',
-    fontFiles: [
-      'plus-jakarta-sans-latin-variable.woff2',
-      'noto-sans-bengali-variable.woff2',
-    ],
-  },
-  {
-    route: '/bn/',
-    outFile: 'bn/index.html',
-    fontFiles: ['noto-sans-bengali-variable.woff2'],
-  },
-  {
-    route: '/en/demo-tokens',
-    outFile: 'en/demo-tokens/index.html',
-    fontFiles: [
-      'plus-jakarta-sans-latin-variable.woff2',
-      'noto-sans-bengali-variable.woff2',
-    ],
-  },
-  {
-    route: '/bn/demo-tokens',
-    outFile: 'bn/demo-tokens/index.html',
-    fontFiles: ['noto-sans-bengali-variable.woff2'],
-  },
+const EN_FONTS = [
+  'plus-jakarta-sans-latin-variable.woff2',
+  'noto-sans-bengali-variable.woff2',
 ];
+const BN_FONTS = ['noto-sans-bengali-variable.woff2'];
+
+const PUBLIC_PAGES = [
+  { suffix: '', outDir: '', label: 'home' },
+  { suffix: '/about', outDir: 'about', label: 'about' },
+  { suffix: '/services', outDir: 'services', label: 'services' },
+  { suffix: '/pharmacy', outDir: 'pharmacy', label: 'pharmacy' },
+  { suffix: '/faq', outDir: 'faq', label: 'faq' },
+  { suffix: '/contact', outDir: 'contact', label: 'contact' },
+];
+
+const ROUTES = [];
+for (const locale of ['en', 'bn']) {
+  const fonts = locale === 'en' ? EN_FONTS : BN_FONTS;
+  for (const page of PUBLIC_PAGES) {
+    const route = page.suffix ? `/${locale}${page.suffix}` : `/${locale}/`;
+    const outFile = page.outDir
+      ? `${locale}/${page.outDir}/index.html`
+      : `${locale}/index.html`;
+    ROUTES.push({ route, outFile, fontFiles: fonts, label: `${locale}-${page.label}` });
+  }
+}
+ROUTES.push(
+  { route: '/en/demo-tokens', outFile: 'en/demo-tokens/index.html', fontFiles: EN_FONTS, previewOnly: true },
+  { route: '/bn/demo-tokens', outFile: 'bn/demo-tokens/index.html', fontFiles: BN_FONTS, previewOnly: true },
+);
 
 const FONT_DIR = path.join(ROOT, 'public', 'assets', 'fonts');
 const SECRET_PATTERNS = [
@@ -76,9 +78,12 @@ function checkSecrets() {
     ...walkFiles(path.join(ROOT, 'public')),
     ...walkFiles(path.join(ROOT, 'docs')),
     ...walkFiles(path.join(ROOT, 'scripts')),
+    ...walkFiles(path.join(ROOT, 'test')),
     ...walkFiles(path.join(ROOT, '.github')),
     path.join(ROOT, 'wrangler.jsonc'),
     path.join(ROOT, 'package.json'),
+    path.join(ROOT, 'site-prompt.md'),
+    path.join(ROOT, 'site-rule.md'),
   ].filter((file) => fs.existsSync(file) && !file.endsWith('check-quality.mjs') && !file.endsWith('.woff2'));
 
   const hits = [];
@@ -171,7 +176,7 @@ async function renderAndValidate() {
     await applySqlMigrations(proxy.env.DB);
     const { seedDemoData } = await vite.ssrLoadModule('/src/db/seed.ts');
     const { default: app } = await vite.ssrLoadModule('/src/index.tsx');
-    await seedDemoData(proxy.env.DB, new Date('2026-12-17T06:00:00.000Z'));
+    await seedDemoData(proxy.env.DB);
 
     const cssPath = path.join(ROOT, 'public', 'assets', 'app.css');
     if (!fs.existsSync(cssPath)) throw new Error('Missing built CSS: run npm run build first');
@@ -207,6 +212,22 @@ async function renderAndValidate() {
         if (!fs.existsSync(fontPath)) throw new Error(`Missing self-hosted font asset: ${fontFile}`);
         return { file: fontFile, bytes: fs.statSync(fontPath).size };
       });
+      // Count same-origin script assets the page requests (e.g. /assets/site.js).
+      const scriptSrcs = Array.from(body.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)).map((m) => m[1]);
+      const scriptAssets = scriptSrcs.map((src) => {
+        if (!src.startsWith('/assets/')) {
+          throw new Error(`Third-party or non-asset script is not allowed in ${route}: ${src}`);
+        }
+        const assetPath = path.join(ROOT, 'public', src);
+        if (!fs.existsSync(assetPath)) throw new Error(`Missing script asset in ${route}: ${src}`);
+        const raw = fs.readFileSync(assetPath);
+        return { src, bytes: brotliCompressSync(raw).byteLength };
+      });
+      const scriptBytes = scriptAssets.reduce((total, item) => total + item.bytes, 0);
+      const scriptDescription = scriptAssets.length
+        ? ` + Brotli JS ${(scriptBytes / 1024).toFixed(1)} KB (${scriptAssets.map((i) => i.src).join(', ')})`
+        : '';
+
       const htmlBytes = Buffer.byteLength(body, 'utf8');
       const htmlTransferBytes = brotliCompressSync(Buffer.from(body)).byteLength;
       // Cloudflare serves text assets with Brotli when supported. WOFF2 is
@@ -215,15 +236,39 @@ async function renderAndValidate() {
       const fontDescription = fonts
         .map(({ file, bytes }) => `${file} ${(bytes / 1024).toFixed(1)} KiB`)
         .join(' + ');
-      const totalBytes = htmlTransferBytes + cssTransferBytes + fontBytes;
+      const totalBytes = htmlTransferBytes + cssTransferBytes + scriptBytes + fontBytes;
       if (totalBytes > PAGE_BUDGET_BYTES) {
         throw new Error(
-          `Page transfer budget exceeded for ${route}: Brotli HTML ${(htmlTransferBytes / 1024).toFixed(1)} KB + Brotli CSS ${(cssTransferBytes / 1024).toFixed(1)} KB + fonts ${fontDescription} = ${(totalBytes / 1024).toFixed(1)} KB > 150 KB`,
+          `Page transfer budget exceeded for ${route}: Brotli HTML ${(htmlTransferBytes / 1024).toFixed(1)} KB + Brotli CSS ${(cssTransferBytes / 1024).toFixed(1)} KB${scriptDescription} + fonts ${fontDescription} = ${(totalBytes / 1024).toFixed(1)} KB > 150 KB`,
         );
       }
       console.log(
-        `✓ Rendered ${route} — Brotli HTML ${(htmlTransferBytes / 1024).toFixed(1)} KB (raw ${(htmlBytes / 1024).toFixed(1)} KB) + Brotli CSS ${(cssTransferBytes / 1024).toFixed(1)} KB (raw ${(cssBytes / 1024).toFixed(1)} KB) + fonts ${fontDescription} = ${(totalBytes / 1024).toFixed(1)} KB transferred (budget 150 KB)`,
+        `✓ Rendered ${route} — Brotli HTML ${(htmlTransferBytes / 1024).toFixed(1)} KB (raw ${(htmlBytes / 1024).toFixed(1)} KB) + Brotli CSS ${(cssTransferBytes / 1024).toFixed(1)} KB${scriptDescription} + fonts ${fontDescription} = ${(totalBytes / 1024).toFixed(1)} KB transferred (budget 150 KB)`,
       );
+
+      // No third-party request before a visitor acts: only internal links, fonts
+      // and the two alternate/canonical URLs may point anywhere, and nothing may
+      // embed a third-party iframe/frame/img/script by default.
+      const thirdPartyResources = [
+        ...body.matchAll(/<(?:iframe|img|script)\b[^>]*\bsrc="(https?:\/\/[^"]+)"/gi),
+        ...body.matchAll(
+          /<link\b[^>]*\brel="(?:stylesheet|preload|icon|apple-touch-icon|manifest)"[^>]*\bhref="(https?:\/\/[^"]+)"/gi,
+        ),
+      ];
+      if (thirdPartyResources.length > 0) {
+        throw new Error(
+          `${route} embeds a third-party resource in its initial HTML: ${thirdPartyResources.map((m) => m[1]).join(', ')}`,
+        );
+      }
+      if (/<iframe\b/i.test(body) && !route.endsWith('/contact')) {
+        throw new Error(`${route} unexpectedly contains an iframe`);
+      }
+      if (/<iframe\b/i.test(body) && route.endsWith('/contact')) {
+        throw new Error(`${route} must not load a map iframe before the visitor clicks`);
+      }
+      if (/wa\.me|api\.whatsapp\.com|whatsapp:\/\//i.test(body)) {
+        throw new Error(`${route} references a WhatsApp URL`);
+      }
 
       for (const url of extractUrls(body)) {
         if (url.startsWith('http://')) {
@@ -245,6 +290,208 @@ async function renderAndValidate() {
           throw new Error(`Broken internal link in ${route}: ${url} -> HTTP ${linkResponse.status}`);
         }
       }
+    }
+
+    // Phase 1 — page-specific content checks on the rendered snapshots.
+    const snapshot = (locale, page) =>
+      fs.readFileSync(
+        path.join(TMP_DIR, page ? `${locale}/${page}/index.html` : `${locale}/index.html`),
+        'utf8',
+      );
+    const enHome = snapshot('en', '');
+    const bnHome = snapshot('bn', '');
+    if (!enHome.includes('Dr. Arindam Sen') || !enHome.includes('₹400')) {
+      throw new Error('Home page is missing a normalized sample doctor name or rupee fee');
+    }
+    if (enHome.includes('Dr. Dr.')) throw new Error('Home page renders a duplicated "Dr. Dr." title');
+    if (!bnHome.includes('ডাঃ অরিন্দম সেন')) {
+      throw new Error('Bengali home page is missing the localized sample doctor name');
+    }
+    // Queue teaser must be privacy-masked: token + initials only, never a full name.
+    for (const secretName of ['Bimala Kar', 'Susmita Bose', 'Koushik Dutta', 'Pradip Bose', 'Ritumoni Pal']) {
+      if (enHome.includes(secretName) || bnHome.includes(secretName)) {
+        throw new Error(`Public home page leaks a full sample patient name: ${secretName}`);
+      }
+    }
+    if (!enHome.includes('“KD”')) {
+      throw new Error('Home queue teaser is missing masked initials for today’s sample queue');
+    }
+
+    const searchRes = await app.request('https://example.test/en/?q=sen', undefined, previewEnv);
+    const searchBody = await searchRes.text();
+    if (!searchBody.includes('Dr. Arindam Sen') || searchBody.includes('Dr. Maitreyee Das')) {
+      throw new Error('Home quick search did not filter sample doctors by name');
+    }
+    if (!searchBody.includes('1 sample doctor matches your search.')) {
+      throw new Error('Home quick search is missing its live results summary');
+    }
+    const chipRes = await app.request('https://example.test/bn/?specialty=ent', undefined, previewEnv);
+    const chipBody = await chipRes.text();
+    const chipResults = chipBody.slice(
+      chipBody.indexOf('aria-labelledby="doctors-heading"'),
+      chipBody.indexOf('aria-labelledby="highlights-heading"'),
+    );
+    if (!chipResults.includes('ডাঃ পৌলমী মুখার্জি') || chipResults.includes('ডাঃ অরিন্দম সেন')) {
+      throw new Error('Home specialty chip did not filter sample doctors');
+    }
+    if ((chipResults.match(/<article\b/g) ?? []).length !== 1) {
+      throw new Error('Home specialty chip should show exactly one matching sample doctor');
+    }
+    if (!chipBody.includes('aria-current="true"')) {
+      throw new Error('Home specialty chip is missing its selected state');
+    }
+    const unknownChip = await app.request('https://example.test/en/?specialty=not-real', undefined, previewEnv);
+    const unknownBody = await unknownChip.text();
+    if (unknownBody.includes('No sample doctors match')) {
+      throw new Error('An unknown specialty slug should be ignored rather than emptying the list');
+    }
+
+    const servicesBody = snapshot('en', 'services');
+    if (!servicesBody.includes('General Physician OPD') || !servicesBody.includes('Basic Vitals &amp; Dressing Desk') && !servicesBody.includes('Basic Vitals & Dressing Desk')) {
+      throw new Error('Services page is missing a primary or secondary sample service');
+    }
+    const pharmacyBody = snapshot('en', 'pharmacy');
+    if (!/Coming Soon|coming soon/i.test(pharmacyBody) || /<form\b[^>]*<input\b[^>]*type="submit"/i.test(pharmacyBody)) {
+      throw new Error('Pharmacy page must be an honest Coming Soon preview without a checkout form');
+    }
+    if (/<input\b/i.test(pharmacyBody)) {
+      throw new Error('Pharmacy page must not contain purchase inputs');
+    }
+    const faqBody = snapshot('en', 'faq');
+    const faqCount = (faqBody.match(/<details\b/g) ?? []).length;
+    if (faqCount < 10) throw new Error(`FAQ page should render the full accordion, found ${faqCount}`);
+    if (!faqBody.includes('<summary')) throw new Error('FAQ accordion is missing native summary controls');
+    const aboutBody = snapshot('en', 'about');
+    if (!aboutBody.includes('Sample Main Road') || !aboutBody.includes('Live now')) {
+      throw new Error('About page is missing the labeled demo clinic info or live/planned block');
+    }
+
+    const contactBody = snapshot('en', 'contact');
+    if (!contactBody.includes('action="/en/contact"') || !contactBody.includes('method="post"')) {
+      throw new Error('Contact page is missing its POST form action');
+    }
+    const consentInput = contactBody.match(/<input\b[^>]*id="contact-consent"[^>]*>/)?.[0] ?? '';
+    if (!consentInput || /\bchecked\b/i.test(consentInput)) {
+      throw new Error('Contact consent checkbox must be rendered unticked');
+    }
+    if (!contactBody.includes('data-map-facade') || !/data-map-url="https:\/\/www\.google\.com\/maps\/embed\?/.test(contactBody)) {
+      throw new Error('Contact page is missing the click-to-load map facade config');
+    }
+    if (/<iframe\b/i.test(contactBody)) throw new Error('Contact page must not embed a map before click');
+    if (!contactBody.includes('src="/assets/site.js"')) {
+      throw new Error('Contact page is missing its deferred map-facade script');
+    }
+    if (!/name="website"[^>]*tabindex="-1"/.test(contactBody)) {
+      throw new Error('Contact form is missing its hidden honeypot field');
+    }
+
+    // Contact form server-side flow: invalid -> 422 (no insert), valid -> 303 + D1 rows.
+    const countInquiries = async () =>
+      Number((await proxy.env.DB.prepare('SELECT COUNT(*) AS n FROM contact_inquiries').first()).n);
+    const countConsents = async () =>
+      Number((await proxy.env.DB.prepare("SELECT COUNT(*) AS n FROM consent_logs WHERE form_type = 'contact'").first()).n);
+    const beforeInquiries = await countInquiries();
+    const beforeConsents = await countConsents();
+
+    const postForm = (fields, locale = 'en') => {
+      const form = new URLSearchParams();
+      for (const [k, v] of Object.entries(fields)) form.set(k, v);
+      return app.request(
+        `https://example.test/${locale}/contact`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: form.toString(),
+        },
+        previewEnv,
+      );
+    };
+
+    const invalidNoConsent = await postForm({
+      name: 'Sample QA Visitor',
+      mobile: '98765 43210',
+      email: '',
+      message: 'This is a QA sample message about the demo.',
+      consent: '',
+      website: '',
+    });
+    if (invalidNoConsent.status !== 422) {
+      throw new Error(`Contact form without consent must return 422, got ${invalidNoConsent.status}`);
+    }
+    const invalidBody = await invalidNoConsent.text();
+    if (!invalidBody.includes('Please tick the consent box')) {
+      throw new Error('Contact form without consent is missing its inline consent error');
+    }
+    if ((await countInquiries()) !== beforeInquiries) {
+      throw new Error('Contact form without consent must not persist an inquiry');
+    }
+
+    const honeypot = await postForm({
+      name: 'Spam Bot',
+      mobile: '9876543210',
+      email: '',
+      message: 'Spam message that should never be stored anywhere.',
+      consent: 'on',
+      website: 'http://spam.example',
+    });
+    if (honeypot.status !== 303) {
+      throw new Error(`Honeypot submission should redirect silently, got ${honeypot.status}`);
+    }
+    if ((await countInquiries()) !== beforeInquiries) {
+      throw new Error('Honeypot submission must not persist an inquiry');
+    }
+
+    const validSubmit = await postForm(
+      {
+        name: 'Sample QA Visitor',
+        mobile: '98765 43210',
+        email: 'qa@demo.invalid',
+        message: 'This is a QA sample message about the demo.',
+        consent: 'on',
+        website: '',
+      },
+      'bn',
+    );
+    if (validSubmit.status !== 303) {
+      throw new Error(`Valid contact submission must redirect with 303, got ${validSubmit.status}`);
+    }
+    const redirectLocation = validSubmit.headers.get('location') ?? '';
+    const sentMatch = redirectLocation.match(/^\/bn\/contact\?sent=(\d+)#contact-form$/);
+    if (!sentMatch) throw new Error(`Unexpected contact redirect location: ${redirectLocation}`);
+    const afterInquiries = await countInquiries();
+    const afterConsents = await countConsents();
+    if (afterInquiries !== beforeInquiries + 1 || afterConsents !== beforeConsents + 1) {
+      throw new Error('Valid contact submission did not persist exactly one inquiry + consent row');
+    }
+    const storedInquiry = await proxy.env.DB.prepare(
+      'SELECT name, mobile, email, message, status FROM contact_inquiries WHERE id = ?',
+    )
+      .bind(Number(sentMatch[1]))
+      .first();
+    if (
+      !storedInquiry ||
+      storedInquiry.name !== 'Sample QA Visitor' ||
+      storedInquiry.mobile !== '+919876543210' ||
+      storedInquiry.email !== 'qa@demo.invalid' ||
+      storedInquiry.status !== 'new'
+    ) {
+      throw new Error(`Stored contact inquiry is not normalized as expected: ${JSON.stringify(storedInquiry)}`);
+    }
+    const storedConsent = await proxy.env.DB.prepare(
+      "SELECT subject_mobile, form_type, notice_version, locale, granted FROM consent_logs WHERE form_type = 'contact' ORDER BY id DESC LIMIT 1",
+    ).first();
+    if (
+      !storedConsent ||
+      storedConsent.subject_mobile !== '+919876543210' ||
+      storedConsent.locale !== 'bn' ||
+      Number(storedConsent.granted) !== 1
+    ) {
+      throw new Error(`Stored consent row is not as expected: ${JSON.stringify(storedConsent)}`);
+    }
+    const thankyou = await app.request(`https://example.test${redirectLocation}`, undefined, previewEnv);
+    const thankyouBody = await thankyou.text();
+    if (thankyou.status !== 200 || !thankyouBody.includes(`#${sentMatch[1]}`)) {
+      throw new Error('Contact success state did not render the saved reference number');
     }
 
     const robotsPath = path.join(ROOT, 'public', 'robots.txt');

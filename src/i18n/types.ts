@@ -1,5 +1,41 @@
 export type Locale = 'en' | 'bn';
 
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface TextCard {
+  title: string;
+  body: string;
+}
+
+export interface ClinicLabels {
+  name: string;
+  address: string;
+  phone: string;
+  email: string;
+  hours: string;
+}
+
+export interface ContactLabels {
+  address: string;
+  phone: string;
+  email: string;
+  hours: string;
+}
+
+export interface ContactErrors {
+  summary: string;
+  summaryBody: string;
+  name: string;
+  mobile: string;
+  email: string;
+  message: string;
+  consent: string;
+  generic: string;
+}
+
 export interface Dictionary {
   brand: string;
   demoBadge: string;
@@ -8,15 +44,24 @@ export interface Dictionary {
   languageNavigation: string;
   header: {
     primaryNavigation: string;
-    home: string;
-    designKit: string;
+    mobileNavigation: string;
     menu: string;
     openMenu: string;
+  };
+  nav: {
+    home: string;
+    about: string;
+    services: string;
+    pharmacy: string;
+    faq: string;
+    contact: string;
+    designKit: string;
   };
   demo: {
     banner: string;
   };
   footer: {
+    navLabel: string;
     noteDemo: string;
     noteStandard: string;
     whatsappButton: string;
@@ -24,33 +69,190 @@ export interface Dictionary {
     whatsappDialogBody: string;
     whatsappClose: string;
   };
-  overview: {
+  common: {
+    sampleData: string;
+    findDoctor: string;
+    contactUs: string;
+    clearFilters: string;
+    seeAllQuestions: string;
+    loadFailedHeading: string;
+    loadFailedBody: string;
+    notRecorded: string;
+    demoDataNotice: string;
+    backToHome: string;
+    doctorTitle: string;
+    weekdays: string[];
+  };
+  card: {
+    fee: string;
+    days: string;
+    chamber: string;
+    experienceValue: string;
+    sampleService: string;
+    demoTag: string;
+    monogramAlt: string;
+    roomLabel: string;
+  };
+  home: {
     titleDemo: string;
     titleStandard: string;
     description: string;
-    phaseBadge: string;
-    heroHeading: string;
-    heroBody: string;
+    eyebrow: string;
+    heading: string;
+    body: string;
+    ctaFind: string;
+    ctaServices: string;
+    statsLabel: string;
+    statDoctors: string;
+    statSpecialties: string;
+    statServices: string;
+    statLanguages: string;
+    statLanguagesValue: string;
+    honestNote: string;
+    finderEyebrow: string;
+    finderHeading: string;
+    finderIntro: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    searchButton: string;
+    chipsLabel: string;
+    chipAll: string;
+    featuredHeading: string;
+    resultsHeading: string;
+    resultsSummary: string;
+    resultsSummaryOne: string;
+    featuredSummary: string;
+    noResultsHeading: string;
+    noResultsBody: string;
+    doctorsNote: string;
+    highlightsHeading: string;
+    highlights: TextCard[];
+    stepsHeading: string;
+    stepsNote: string;
+    steps: TextCard[];
+    faqHeading: string;
+    faqIntro: string;
+  };
+  queue: {
+    heading: string;
+    intro: string;
+    dateLabel: string;
+    nowServing: string;
+    notStarted: string;
+    nextUp: string;
+    noNext: string;
+    stillWaiting: string;
+    patientsUnit: string;
+    tokenLabel: string;
+    initialsLabel: string;
+    emptyHeading: string;
+    emptyBody: string;
+    privacyNote: string;
+  };
+  about: {
+    titleDemo: string;
+    titleStandard: string;
+    description: string;
+    eyebrow: string;
+    heading: string;
+    intro: string;
+    clinicHeading: string;
+    clinicNote: string;
+    labels: ClinicLabels;
+    pillarsHeading: string;
+    pillars: TextCard[];
     statusHeading: string;
-    databaseLabel: string;
-    databaseConnected: string;
-    databaseUnavailable: string;
-    tablesLabel: string;
-    seedLabel: string;
-    seeded: string;
-    notSeeded: string;
-    runtimeLabel: string;
-    runtimeDemo: string;
-    runtimeStandard: string;
-    metricSpecializations: string;
-    metricDoctors: string;
-    metricServices: string;
-    metricBookings: string;
-    healthLink: string;
-    nextHeading: string;
-    nextBody: string;
-    designKitLink: string;
-    roadmapItems: string[];
+    liveHeading: string;
+    liveItems: string[];
+    plannedHeading: string;
+    plannedItems: string[];
+    ctaTitle: string;
+    ctaBody: string;
+  };
+  services: {
+    titleDemo: string;
+    titleStandard: string;
+    description: string;
+    eyebrow: string;
+    heading: string;
+    intro: string;
+    primaryHeading: string;
+    secondaryHeading: string;
+    secondaryIntro: string;
+    pharmacyLink: string;
+    sampleNote: string;
+    ctaHeading: string;
+    ctaBody: string;
+    ctaFind: string;
+    ctaContact: string;
+  };
+  pharmacy: {
+    titleDemo: string;
+    titleStandard: string;
+    description: string;
+    eyebrow: string;
+    heading: string;
+    intro: string;
+    plannedHeading: string;
+    plannedItems: string[];
+    notHereHeading: string;
+    notHereBody: string;
+    todayHeading: string;
+    todayBody: string;
+    ctaServices: string;
+    ctaDoctors: string;
+    ctaContact: string;
+  };
+  faq: {
+    titleDemo: string;
+    titleStandard: string;
+    description: string;
+    eyebrow: string;
+    heading: string;
+    intro: string;
+    items: FaqItem[];
+    note: string;
+    ctaTitle: string;
+    ctaBody: string;
+  };
+  contact: {
+    titleDemo: string;
+    titleStandard: string;
+    description: string;
+    eyebrow: string;
+    heading: string;
+    intro: string;
+    infoHeading: string;
+    infoNote: string;
+    labels: ContactLabels;
+    formHeading: string;
+    formIntro: string;
+    nameLabel: string;
+    namePlaceholder: string;
+    mobileLabel: string;
+    mobileHint: string;
+    emailLabel: string;
+    emailHint: string;
+    messageLabel: string;
+    messageHint: string;
+    messagePlaceholder: string;
+    consentLabel: string;
+    consentHint: string;
+    honeypotLabel: string;
+    submit: string;
+    errors: ContactErrors;
+    successTitle: string;
+    successBody: string;
+    storedNote: string;
+    privacyNote: string;
+    mapHeading: string;
+    mapIntro: string;
+    mapPlaceholderTitle: string;
+    mapPlaceholderBody: string;
+    mapLoadButton: string;
+    mapLoadHint: string;
+    mapLoadedNote: string;
+    mapPending: string;
   };
   tokens: {
     title: string;

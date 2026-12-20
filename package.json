@@ -1,6 +1,6 @@
 {
   "name": "bhunia-medical-demo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -11,7 +11,8 @@
     "dev": "npm run build:assets && vite --host 0.0.0.0 --port 5173",
     "build:fonts": "node scripts/copy-font-assets.mjs",
     "build:css": "tailwindcss -i src/styles/app.css -o public/assets/app.css --minify",
-    "build:assets": "npm run build:fonts && npm run build:css",
+    "build:client": "node scripts/build-client.mjs",
+    "build:assets": "npm run build:fonts && npm run build:css && npm run build:client",
     "build": "npm run build:assets && vite build",
     "preview": "npm run build && vite preview --host 0.0.0.0 --port 4173",
     "typecheck": "tsc --noEmit",
