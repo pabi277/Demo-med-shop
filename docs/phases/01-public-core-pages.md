@@ -71,8 +71,10 @@ Registry metadata (npm `view`, checked 2026-12-20) and existing repo code were e
 
 - All mirrors remain off (Sheets / Docs / Drive / Notion / Linear / Vercel: not used).
 
-## Cloudflare Workers preview
+## CI & Cloudflare Workers preview
 
+- **GitHub Actions CI:** run `50638213511` — green, 50s, `https://github.com/pabi277/Demo-med-shop/actions/runs/50638213511` (push of implementation commit `d48f379` on `arena/e0147b98-demo-med-shop`; every step passed including the axe step).
+- **Cloudflare `Workers Builds: demo-med-shop`:** check completed **success** for `d48f379`, build `debd3f23-fa7b-44bb-8c8c-6a245db2607b`; dashboard identifies the branch preview `arena/e0147b98-demo-med-shop` ([build details](https://dash.cloudflare.com/d72da068e62a908861f3e2614f8d5b7b/workers/services/view/demo-med-shop/production/previews/arena-e0147b98-demo-med-shop/builds/debd3f23-fa7b-44bb-8c8c-6a245db2607b)).
 - Local evidence: `npm run dev` / `vite preview` are configured on `0.0.0.0` with `allowedHosts: true`; the branch preview is built by Cloudflare Workers Builds on push to `arena/e0147b98-demo-med-shop`. No sandbox HTTP request to Cloudflare was made (Cloudflare hosts are outside sandbox egress). The public `workers.dev` URL has never been supplied; do not invent one.
 - Owner action: after the branch push, confirm the Cloudflare Workers preview for `arena/e0147b98-demo-med-shop` shows the six pages in `/en/` and `/bn/`, the contact form persists and shows a reference id, and the map loads only after pressing **Load map preview**.
 
